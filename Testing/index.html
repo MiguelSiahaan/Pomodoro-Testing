@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Timer and Stopwatch</title>
+    <script>
+        let timer;
+        let stopwatch;
+        let timeLeft;
+        let elapsed = 0;
+        let stopwatchRunning = false;
+
+        function startTimer() {
+            let duration = parseInt(document.getElementById('duration').value);
+            if (isNaN(duration) || duration <= 0) {
+                alert("Please enter a valid duration in minutes.");
+                return;
+            }
+            timeLeft = duration * 60; // Konversi menit ke detik
+            document.getElementById('startTimerBtn').disabled = true;
+            document.getElementById('resetTimerBtn').disabled = false;
+            document.getElementById('duration').disabled = true;
+            timer = setInterval(function() {
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    updateTimeSpent(elapsed); // Update with the full time duration
+                    timeLeft = duration * 60;
+                    elapsed = 0;
+                    document.getElementById('startTimerBtn').disabled = false;
+                    document.getElementById('resetTimerBtn').disabled = true;
+                    document.getElementById('duration').disabled = false;
+                } else {
+                    document.getElementById('timerDisplay').innerHTML = formatTime(timeLeft);
+                    timeLeft -= 1;
+                    elapsed += 1;
+                }
+            }, 1000);
+        }
+
+        function resetTimer() {
+            clearInterval(timer);
+            updateTimeSpent(elapsed);
+            timeLeft = parseInt(document.getElementById('duration').value) * 60;
+            elapsed = 0;
+            document.getElementById('timerDisplay').innerHTML = formatTime(timeLeft);
+            document.getElementById('startTimerBtn').disabled = false;
+            document.getElementById('resetTimerBtn').disabled = true;
+            document.getElementById('duration').disabled = false;
+        }
+
+        function startStopwatch() {
+            if (!stopwatchRunning) {
+                document.getElementById('startStopwatchBtn').innerText = 'Stop Stopwatch';
+                document.getElementById('resetStopwatchBtn').disabled = false;
+                stopwatchRunning = true;
+                stopwatch = setInterval(function() {
+                    elapsed += 1;
+                    document.getElementById('stopwatchDisplay').innerHTML = formatTime(elapsed);
+                }, 1000);
+            } else {
+                clearInterval(stopwatch);
+                updateTimeSpent(elapsed);
+                stopwatchRunning = false;
+                document.getElementById('startStopwatchBtn').innerText = 'Start Stopwatch';
+                document.getElementById('resetStopwatchBtn').disabled = true;
+                elapsed = 0;
+            }
+        }
+
+        function resetStopwatch() {
+            clearInterval(stopwatch);
+            updateTimeSpent(elapsed);
+            elapsed = 0;
+            document.getElementById('stopwatchDisplay').innerHTML = formatTime(elapsed);
+            stopwatchRunning = false;
+            document.getElementById('startStopwatchBtn').innerText = 'Start Stopwatch';
+            document.getElementById('resetStopwatchBtn').disabled = true;
+        }
+
+        function updateTimeSpent(timeSpent) {
+            fetch('update_timer.php', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: 'time_spent=' + timeSpent,
+            })
+            .then(response => response.text())
+            .then(data => {
+                console.log(data);
+                updateDailyTime();
+            });
+        }
+
+        function updateDailyTime() {
+            fetch('get_daily_time.php')
+            .then(response => response.text())
+            .then(data => {
+                document.getElementById('totalTime').innerHTML = formatTime(data);
+            });
+        }
+
+        function formatTime(seconds) {
+            let minutes = Math.floor(seconds / 60);
+            let secs = seconds % 60;
+            return `${minutes}:${secs < 10 ? '0' : ''}${secs}`;
+        }
+
+        window.onload = function() {
+            updateDailyTime();
+            document.getElementById('resetTimerBtn').disabled = true;
+            document.getElementById('resetStopwatchBtn').disabled = true;
+        }
+    </script>
+</head>
+<body>
+    <h1>Custom Timer and Stopwatch</h1>
+    <div>
+        <h2>Timer</h2>
+        <label for="duration">Duration (minutes):</label>
+        <input type="number" id="duration" min="1" />
+        <div id="timerDisplay">0:00</div>
+        <button id="startTimerBtn" onclick="startTimer()">Start Timer</button>
+        <button id="resetTimerBtn" onclick="resetTimer()">Reset Timer</button>
+    </div>
+    <div>
+        <h2>Stopwatch</h2>
+        <div id="stopwatchDisplay">0:00</div>
+        <button id="startStopwatchBtn" onclick="startStopwatch()">Start Stopwatch</button>
+        <button id="resetStopwatchBtn" onclick="resetStopwatch()">Reset Stopwatch</button>
+    </div>
+    <h2>Total Time Spent Today: <span id="totalTime"></span> minutes</h2>
+</body>
+</html>
